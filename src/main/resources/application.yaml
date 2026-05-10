@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: idempotent-platform
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+
+# 幂等组件配置（以下均为默认值，不配置即使用默认值）
+idempotent:
+  key-prefix: idempotent
+  token-expire-minutes: 1
+  default-expire-seconds: 5
+  default-msg: "请勿重复提交"
+
+logging:
+  level:
+    com.zqp: info

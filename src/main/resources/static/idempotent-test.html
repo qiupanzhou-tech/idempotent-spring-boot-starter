@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>幂等防重测试</title>
+    <style>
+        .container {margin: 50px auto; width: 500px;}
+        button {padding: 8px 20px; margin: 10px; cursor: pointer;}
+        #res {margin-top: 20px; color: #333; white-space: pre-wrap;}
+        .section {margin: 20px 0; padding: 15px; border: 1px solid #ddd;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h3>幂等防重测试</h3>
+
+    <div class="section">
+        <h4>方式1：Token 模式</h4>
+        <button onclick="getToken()">1. 获取Token</button>
+        <p>当前Token：<span id="tokenSpan"></span></p>
+        <button onclick="submitWithToken()">2. 提交（带Token）</button>
+    </div>
+
+    <div class="section">
+        <h4>方式2：IP+路径模式（直接提交）</h4>
+        <button onclick="submitWithoutToken()">直接提交（5秒内重复会拦截）</button>
+    </div>
+
+    <div id="res"></div>
+</div>
+
+<script>
+    let token = "";
+    const baseUrl = "http://localhost:8080";
+
+    // 获取Token
+    async function getToken() {
+        let resp = await fetch(baseUrl + "/token/get");
+        let json = await resp.json();
+        token = json.token;
+        document.getElementById("tokenSpan").innerText = token;
+        document.getElementById("res").innerText = "获取Token成功";
+    }
+
+    // Token 模式提交
+    async function submitWithToken() {
+        if (!token) {
+            document.getElementById("res").innerText = "请先获取Token";
+            return;
+        }
+        await doSubmit({
+            "idempotent-token": token
+        });
+    }
+
+    // IP+路径模式提交
+    async function submitWithoutToken() {
+        await doSubmit({});
+    }
+
+    // 执行提交
+    async function doSubmit(headers) {
+        let resp = await fetch(baseUrl + "/test/submit", {
+            method: "POST",
+            headers: {
+                ...headers,
+                "Content-Type": "application/json"
+            }
+        });
+        let json = await resp.json();
+        document.getElementById("res").innerText = "状态码：" + resp.status + "\n返回结果：" + JSON.stringify(json, null, 2);
+    }
+</script>
+</body>
+</html>
